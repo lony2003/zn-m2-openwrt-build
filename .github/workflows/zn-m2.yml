@@ -13,8 +13,6 @@
 name: zn-m2 build
 
 on:
-  schedule:
-    - cron: '23 19 * * *'   # Daily at 03:23 CST
   workflow_dispatch:
 
 defaults:
@@ -36,33 +34,9 @@ env:
   TZ: Asia/Shanghai
 
 jobs:
-  # Gate for schedule trigger: only build if upstream Passwall has new version
-  check:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-22.04
-    outputs:
-      should_build: ${{ steps.check.outputs.should_build }}
-      latest_pkg_sha: ${{ steps.check.outputs.latest_pkg_sha }}
-    steps:
-    - uses: actions/checkout@v7
-
-    - uses: actions/cache/restore@v6
-      with:
-        path: /tmp/passwall-cache
-        key: passwall-packages-sha
-        restore-keys: passwall-packages-sha
-
-    - name: Check upstream updates
-      id: check
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: bash .github/scripts/zn-m2/check-upstream.sh
 
   build:
     needs: check
-    if: |
-      always() &&
-      (github.event_name == 'workflow_dispatch' || needs.check.outputs.should_build == 'true')
     runs-on: ubuntu-22.04
 
     steps:
@@ -130,17 +104,6 @@ jobs:
         rm -rf packages
         mkdir -p /tmp/firmware-basic
         cp -a . /tmp/firmware-basic/
-
-    # ============================================================
-    # Build 2: GECOSAC-V2 (with gecoosac, incremental)
-    # ============================================================
-    - name: Build GECOSAC firmware (incremental)
-      run: |
-        cd openwrt
-        cp /tmp/zn-m2-full.config .config
-        make defconfig
-        echo "$(nproc) thread compile (gecoosac-v2, incremental)"
-        make -j$(nproc) || make -j1 V=s
 
     # ============================================================
     # Organize & Publish
