@@ -2,8 +2,9 @@
 set -euo pipefail
 
 MANIFEST=$(ls "$FIRMWARE"/*.manifest | head -1)
+TIME_VAR=$(date +%Y%m%d%H%M%S)
 
-echo "TIME_VAR=$(date +%Y%m%d%H%M%S)" >> "$GITHUB_ENV"
+echo "TIME_VAR=$TIME_VAR" >> "$GITHUB_ENV"
 echo "release_tag=${TIME_VAR}" >> "$GITHUB_OUTPUT"
 
 touch release.txt
